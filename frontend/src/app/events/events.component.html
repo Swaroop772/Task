@@ -1,0 +1,221 @@
+<div class="page-header">
+  <div class="page-header-text">
+    <h1>Events</h1>
+    <p>Create, customize, publish, and manage your events.</p>
+  </div>
+  <button mat-flat-button color="primary" type="button" (click)="addEvent()">
+    <i class="bi bi-plus-lg"></i> Create Event
+  </button>
+</div>
+
+@if (loading()) {
+  <div class="loading">
+    <mat-spinner diameter="40"></mat-spinner>
+    <p>Loading events...</p>
+  </div>
+} @else if (events.length === 0) {
+  <div class="empty-state">
+    <div class="empty-icon"><i class="bi bi-calendar-event"></i></div>
+    <h3>No data</h3>
+    <p>No events available yet. Create your first event to get started.</p>
+    <button mat-flat-button color="primary" type="button" (click)="addEvent()">
+      <i class="bi bi-plus-lg"></i> Create Event
+    </button>
+  </div>
+} @else {
+  <div class="table-container">
+    <div class="table-title">
+      <span>Events List ({{ events.length }})</span>
+    </div>
+    <div class="table-scroll">
+      <table class="data-table">
+        <thead>
+          <tr>
+            <th>Name</th>
+            <th>Date</th>
+            <th>Venue</th>
+            <th>Status</th>
+            <th>Public URL</th>
+            <th>Actions</th>
+          </tr>
+        </thead>
+        <tbody>
+          @for (event of events; track event.id) {
+            <tr>
+              <td>
+                <strong>{{ event.name }}</strong>
+                <div style="font-size: 0.8rem; color: var(--color-muted);">{{ event.category || 'General' }}</div>
+              </td>
+              <td>
+                {{ event.date ? (event.date | date:'mediumDate') : '-' }}
+                <div style="font-size: 0.8rem; color: var(--color-muted);">{{ event.startTime }} - {{ event.endTime }}</div>
+              </td>
+              <td>{{ event.isOnline ? 'Online' : (event.venue || '-') }}</td>
+              <td>
+                <span
+                  class="badge"
+                  [ngClass]="
+                    event.status === 'PUBLISHED'
+                      ? 'badge-success'
+                      : event.status === 'DRAFT'
+                      ? 'badge-secondary'
+                      : event.status === 'CANCELLED'
+                      ? 'badge-danger'
+                      : 'badge-info'
+                  "
+                >
+                  {{ event.status }}
+                </span>
+              </td>
+              <td>
+                @if (event.slug) {
+                  <div class="actions">
+                    <button mat-button type="button" (click)="openPublicPage(event.slug)">
+                      <i class="bi bi-box-arrow-up-right"></i> /event/{{ event.slug }}
+                    </button>
+                    <button mat-icon-button type="button" aria-label="Copy link" title="Copy public link" (click)="copyPublicLink(event.slug)">
+                      <i class="bi bi-clipboard"></i>
+                    </button>
+                  </div>
+                }
+              </td>
+              <td>
+                <div class="actions">
+                  <button mat-stroked-button type="button" (click)="manageEvent(event.id)">
+                    Manage
+                  </button>
+                  <button mat-button type="button" (click)="togglePublish(event)">
+                    {{ event.status === 'PUBLISHED' ? 'Unpublish' : 'Publish' }}
+                  </button>
+                  <button mat-icon-button type="button" aria-label="Edit event" (click)="editEvent(event)">
+                    <i class="bi bi-pencil"></i>
+                  </button>
+                  <button mat-icon-button type="button" class="danger-btn" aria-label="Delete event" (click)="deleteEvent(event.id!)">
+                    <i class="bi bi-trash"></i>
+                  </button>
+                </div>
+              </td>
+            </tr>
+          }
+        </tbody>
+      </table>
+    </div>
+  </div>
+}
+
+@if (showDialog) {
+  <div class="modal-backdrop" (click)="showDialog = false">
+    <div class="modal-card modal-lg" (click)="$event.stopPropagation()">
+      <div class="modal-header">
+        <h2>{{ editing ? 'Edit Event' : 'Create Event' }}</h2>
+        <button mat-icon-button type="button" aria-label="Close" (click)="showDialog = false">
+          <i class="bi bi-x-lg"></i>
+        </button>
+      </div>
+      <div class="modal-body">
+        <form (ngSubmit)="onSubmit()">
+          <div class="form-grid">
+            <mat-form-field appearance="outline" class="form-field">
+              <mat-label>Event Name</mat-label>
+              <input matInput type="text" [(ngModel)]="form.name" name="name" required />
+            </mat-form-field>
+
+            <mat-form-field appearance="outline" class="form-field">
+              <mat-label>Category</mat-label>
+              <input matInput type="text" [(ngModel)]="form.category" name="category" placeholder="Conference, Workshop, Meetup" />
+            </mat-form-field>
+
+            <mat-form-field appearance="outline" class="form-field">
+              <mat-label>Date</mat-label>
+              <input matInput type="date" [(ngModel)]="form.date" name="date" required />
+            </mat-form-field>
+
+            <mat-form-field appearance="outline" class="form-field">
+              <mat-label>Public URL Slug (Optional)</mat-label>
+              <input matInput type="text" [(ngModel)]="form.slug" name="slug" placeholder="techfest-2027" />
+            </mat-form-field>
+
+            <mat-form-field appearance="outline" class="form-field">
+              <mat-label>Start Time</mat-label>
+              <input matInput type="time" [(ngModel)]="form.startTime" name="startTime" required />
+            </mat-form-field>
+
+            <mat-form-field appearance="outline" class="form-field">
+              <mat-label>End Time</mat-label>
+              <input matInput type="time" [(ngModel)]="form.endTime" name="endTime" required />
+            </mat-form-field>
+
+            <mat-form-field appearance="outline" class="form-field">
+              <mat-label>Venue / Location</mat-label>
+              <input matInput type="text" [(ngModel)]="form.venue" name="venue" placeholder="Convention Center or Online" />
+            </mat-form-field>
+
+            <mat-form-field appearance="outline" class="form-field">
+              <mat-label>Status</mat-label>
+              <mat-select [(ngModel)]="form.status" name="status">
+                @for (opt of statusOptions; track opt.value) {
+                  <mat-option [value]="opt.value">{{ opt.label }}</mat-option>
+                }
+              </mat-select>
+            </mat-form-field>
+
+            <div class="toggle-field">
+              <mat-slide-toggle [(ngModel)]="form.isOnline" name="isOnline">Online Event</mat-slide-toggle>
+            </div>
+
+            @if (form.isOnline) {
+              <mat-form-field appearance="outline" class="form-field">
+                <mat-label>Online Meeting Link</mat-label>
+                <input matInput type="url" [(ngModel)]="form.onlineLink" name="onlineLink" placeholder="https://meet.example.com/room" />
+              </mat-form-field>
+            }
+
+            <mat-form-field appearance="outline" class="form-field">
+              <mat-label>Organizer Details</mat-label>
+              <input matInput type="text" [(ngModel)]="form.organizerDetails" name="organizerDetails" placeholder="Hosted by Acme Tech Team" />
+            </mat-form-field>
+
+            <mat-form-field appearance="outline" class="form-field">
+              <mat-label>Contact Information</mat-label>
+              <input matInput type="text" [(ngModel)]="form.contactInfo" name="contactInfo" placeholder="events@acme.com · +1-555-0100" />
+            </mat-form-field>
+
+            <div class="upload-row form-field full">
+              <mat-form-field appearance="outline" style="flex: 1;">
+                <mat-label>Event Banner URL</mat-label>
+                <input matInput type="text" [(ngModel)]="form.bannerUrl" name="bannerUrl" placeholder="https://... or upload" />
+              </mat-form-field>
+              <label class="upload-chip">
+                <input type="file" accept="image/*" hidden (change)="onFileUpload($event, 'banner')" />
+                <i class="bi bi-upload"></i> {{ uploadingField === 'banner' ? 'Uploading...' : 'Upload Banner' }}
+              </label>
+            </div>
+
+            <div class="upload-row form-field full">
+              <mat-form-field appearance="outline" style="flex: 1;">
+                <mat-label>Event Logo URL</mat-label>
+                <input matInput type="text" [(ngModel)]="form.logoUrl" name="logoUrl" placeholder="https://... or upload" />
+              </mat-form-field>
+              <label class="upload-chip">
+                <input type="file" accept="image/*" hidden (change)="onFileUpload($event, 'logo')" />
+                <i class="bi bi-upload"></i> {{ uploadingField === 'logo' ? 'Uploading...' : 'Upload Logo' }}
+              </label>
+            </div>
+
+            <mat-form-field appearance="outline" class="form-field full">
+              <mat-label>Description</mat-label>
+              <textarea matInput [(ngModel)]="form.description" name="description" rows="3"></textarea>
+            </mat-form-field>
+          </div>
+
+          <div class="form-actions">
+            <button mat-button type="button" (click)="showDialog = false">Cancel</button>
+            <button mat-flat-button color="primary" type="submit">
+              {{ editing ? 'Update Event' : 'Create Event' }}
+            </button>
+          </div>
+        </form>
+      </div>
+    </div>
+  </div>
+}

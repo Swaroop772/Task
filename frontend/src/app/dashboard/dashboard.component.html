@@ -1,0 +1,176 @@
+<div class="page-header">
+  <div class="page-header-text">
+    <h1>Welcome back, {{ auth.currentUserValue?.name || 'Organizer' }}</h1>
+    <p>Overview of your events, ticket inventory, and recent registrations.</p>
+  </div>
+  <button mat-flat-button color="primary" type="button" (click)="navigate('/events')">
+    <i class="bi bi-plus-lg"></i> Create Event
+  </button>
+</div>
+
+@if (loading()) {
+  <div class="loading">
+    <mat-spinner diameter="40"></mat-spinner>
+    <p>Loading dashboard...</p>
+  </div>
+} @else {
+  <div class="stats-grid">
+    <div class="stat-card">
+      <div class="stat-top">
+        <span class="stat-label">Total Events Created</span>
+        <div class="stat-icon" style="background: var(--color-primary-soft); color: var(--color-primary);"><i class="bi bi-calendar-event"></i></div>
+      </div>
+      <div class="stat-value">{{ stats.totalEvents }}</div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-top">
+        <span class="stat-label">Active Events</span>
+        <div class="stat-icon" style="background: var(--color-success-soft); color: var(--color-success);"><i class="bi bi-globe2"></i></div>
+      </div>
+      <div class="stat-value">{{ stats.publishedEvents }}</div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-top">
+        <span class="stat-label">Total Registrations</span>
+        <div class="stat-icon" style="background: var(--color-accent-soft); color: var(--color-accent);"><i class="bi bi-ticket-perforated"></i></div>
+      </div>
+      <div class="stat-value">{{ stats.totalRegistrations }}</div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-top">
+        <span class="stat-label">Ticket Categories</span>
+        <div class="stat-icon" style="background: var(--color-surface-container); color: var(--color-secondary);"><i class="bi bi-layers"></i></div>
+      </div>
+      <div class="stat-value">{{ stats.totalTicketCategories }}</div>
+    </div>
+  </div>
+
+  @if (stats.totalEvents === 0 && stats.totalRegistrations === 0 && stats.totalTicketCategories === 0) {
+    <div class="empty-state" style="margin-bottom: 2rem;">
+      <div class="empty-icon"><i class="bi bi-inbox"></i></div>
+      <h3>No data</h3>
+      <p>No events, tickets, or registrations available yet.</p>
+      <button mat-flat-button color="primary" type="button" (click)="navigate('/events')">
+        <i class="bi bi-plus-lg"></i> Create Event
+      </button>
+    </div>
+  } @else {
+    <div class="dashboard-panels">
+      <section class="panel-card">
+        <div class="panel-header">
+          <h2>Upcoming Events</h2>
+          <button mat-button type="button" (click)="navigate('/events')">View all</button>
+        </div>
+        @if (stats.upcomingEvents.length === 0) {
+          <p class="panel-empty">No upcoming events scheduled.</p>
+        } @else {
+          <div class="panel-list">
+            @for (ev of stats.upcomingEvents; track ev.id) {
+              <div class="panel-row clickable" (click)="navigate('/events/' + ev.id)">
+                <div>
+                  <strong>{{ ev.name }}</strong>
+                  <div class="panel-meta">{{ ev.date | date:'mediumDate' }} · {{ ev.startTime }} · {{ ev.venue || 'Online' }}</div>
+                </div>
+                <span class="badge" [ngClass]="ev.status === 'PUBLISHED' ? 'badge-success' : 'badge-secondary'">
+                  {{ ev.status }}
+                </span>
+              </div>
+            }
+          </div>
+        }
+      </section>
+
+      <section class="panel-card">
+        <div class="panel-header">
+          <h2>Past Events</h2>
+          <button mat-button type="button" (click)="navigate('/events')">Manage</button>
+        </div>
+        @if (stats.pastEvents.length === 0) {
+          <p class="panel-empty">No past events yet.</p>
+        } @else {
+          <div class="panel-list">
+            @for (ev of stats.pastEvents; track ev.id) {
+              <div class="panel-row clickable" (click)="navigate('/events/' + ev.id)">
+                <div>
+                  <strong>{{ ev.name }}</strong>
+                  <div class="panel-meta">{{ ev.date | date:'mediumDate' }} · {{ ev.venue || 'Online' }}</div>
+                </div>
+                <span class="badge badge-secondary">{{ ev.status }}</span>
+              </div>
+            }
+          </div>
+        }
+      </section>
+
+      <section class="panel-card panel-full">
+        <div class="panel-header">
+          <h2>Recent Registrations</h2>
+          <button mat-button type="button" (click)="navigate('/registrations')">View all</button>
+        </div>
+        @if (stats.recentRegistrations.length === 0) {
+          <p class="panel-empty">No registrations yet.</p>
+        } @else {
+          <div class="table-scroll">
+            <table class="data-table">
+              <thead>
+                <tr>
+                  <th>Registration ID</th>
+                  <th>Attendee</th>
+                  <th>Event</th>
+                  <th>Ticket</th>
+                  <th>Status</th>
+                  <th>Date</th>
+                </tr>
+              </thead>
+              <tbody>
+                @for (reg of stats.recentRegistrations; track reg.id) {
+                  <tr>
+                    <td class="mono">{{ reg.registrationId }}</td>
+                    <td><strong>{{ formatAttendee(reg.formData) }}</strong></td>
+                    <td>{{ reg.event?.name || '-' }}</td>
+                    <td>{{ reg.ticketCategory?.name || '-' }}</td>
+                    <td>
+                      <span class="status-badge" [class]="'status-' + (reg.status?.toLowerCase() || 'confirmed')">
+                        {{ reg.status }}
+                      </span>
+                    </td>
+                    <td>{{ reg.createdAt | date:'short' }}</td>
+                  </tr>
+                }
+              </tbody>
+            </table>
+          </div>
+        }
+      </section>
+    </div>
+  }
+
+  <section class="quick-actions">
+    <h2>Quick Actions</h2>
+    <div class="actions-grid">
+      <button type="button" class="action-card" (click)="navigate('/events')">
+        <span class="action-icon" style="background: var(--color-primary-soft); color: var(--color-primary);"><i class="bi bi-calendar-event"></i></span>
+        <span class="action-title">Manage Events</span>
+        <span class="action-desc">Create, schedule, publish, and manage events</span>
+      </button>
+
+      <button type="button" class="action-card" (click)="navigate('/landing-pages')">
+        <span class="action-icon" style="background: var(--color-accent-soft); color: var(--color-accent);"><i class="bi bi-layout-text-window-reverse"></i></span>
+        <span class="action-title">Landing Page Builder</span>
+        <span class="action-desc">Customize sections, colors, fonts, and preview</span>
+      </button>
+
+      <button type="button" class="action-card" (click)="navigate('/registration-forms')">
+        <span class="action-icon" style="background: var(--color-success-soft); color: var(--color-success);"><i class="bi bi-ui-checks"></i></span>
+        <span class="action-title">Registration Forms</span>
+        <span class="action-desc">Build custom attendee fields, options, and validation</span>
+      </button>
+
+      <button type="button" class="action-card" (click)="navigate('/tickets')">
+        <span class="action-icon" style="background: var(--color-surface-container); color: var(--color-secondary);"><i class="bi bi-ticket-perforated"></i></span>
+        <span class="action-title">Ticket Categories</span>
+        <span class="action-desc">Configure tiers, seat limits, and sales windows</span>
+      </button>
+    </div>
+  </section>
+}

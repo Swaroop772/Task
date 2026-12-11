@@ -1,0 +1,112 @@
+<div class="auth-split">
+  <section class="auth-showcase" aria-hidden="true">
+    <div class="auth-showcase-grid"></div>
+    <div class="auth-showcase-orb orb-1"></div>
+    <div class="auth-showcase-orb orb-2"></div>
+
+    <div class="auth-showcase-brand">
+      <div class="brand-mark"><i class="bi bi-ticket-perforated"></i></div>
+      <span class="auth-showcase-brand-name">Stagecraft</span>
+    </div>
+
+    <div class="auth-showcase-body">
+      <h2>Craft events, landing pages, and passes in one studio.</h2>
+      <p>Launch public registration pages, configure ticket tiers with real-time seat limits, and export attendee rosters in seconds.</p>
+
+      <div class="auth-motion-stack">
+        <div class="motion-preview-card">
+          <div>
+            <div class="motion-preview-title">DevInfra Con 2027</div>
+            <div class="motion-preview-sub mono">/event/devinfra-con-2027 · 418 / 500 seats</div>
+          </div>
+          <span class="motion-preview-pill">Published</span>
+        </div>
+
+        <div class="motion-preview-card card-delayed">
+          <div>
+            <div class="motion-preview-title">Instant QR Pass Issued</div>
+            <div class="motion-preview-sub mono">REG-2027-0418 · Student Pass</div>
+          </div>
+          <span class="motion-preview-pill">Confirmed</span>
+        </div>
+      </div>
+    </div>
+
+    <div class="auth-showcase-footer">
+      <span><i class="bi bi-check2-circle"></i> No-code page builder</span>
+      <span><i class="bi bi-check2-circle"></i> Dynamic intake forms</span>
+      <span><i class="bi bi-check2-circle"></i> QR check-in passes</span>
+    </div>
+  </section>
+
+  <section class="auth-panel">
+    <div class="auth-right-motion" aria-hidden="true">
+      <div class="motion-shape shape-1"></div>
+      <div class="motion-shape shape-2"></div>
+      <div class="motion-shape shape-3"></div>
+      <div class="motion-dot"></div>
+    </div>
+
+    <div class="auth-panel-inner">
+      <div class="auth-mobile-header">
+        <div class="brand-mark"><i class="bi bi-ticket-perforated"></i></div>
+        <div class="auth-brand-title">Stagecraft</div>
+        <div class="auth-brand-sub">Event &amp; Registration Platform</div>
+      </div>
+
+      <div class="auth-card">
+        <div class="auth-tabs" role="tablist" aria-label="Authentication mode">
+          <a routerLink="/auth/login" class="auth-tab active" aria-current="page">Sign In</a>
+          <a routerLink="/auth/signup" class="auth-tab">Register Organization</a>
+        </div>
+
+        <h1>Sign in to your studio</h1>
+        <p class="auth-subtitle">Manage your events, landing pages, and attendee registrations.</p>
+
+        <form [formGroup]="form" (ngSubmit)="onSubmit()">
+          <mat-form-field appearance="outline" class="full-width">
+            <mat-label>Work Email</mat-label>
+            <i class="bi bi-envelope" matPrefix></i>
+            <input matInput type="email" formControlName="email" placeholder="organization@example.com" />
+            @if (form.get('email')?.hasError('required')) {
+              <mat-error>Email is required</mat-error>
+            }
+            @if (form.get('email')?.hasError('email')) {
+              <mat-error>Enter a valid email address</mat-error>
+            }
+          </mat-form-field>
+
+          <mat-form-field appearance="outline" class="full-width">
+            <mat-label>Password</mat-label>
+            <i class="bi bi-lock" matPrefix></i>
+            <input matInput [type]="hidePassword ? 'password' : 'text'" formControlName="password" placeholder="Enter your password" />
+            <button
+              mat-icon-button
+              matSuffix
+              type="button"
+              [attr.aria-label]="hidePassword ? 'Show password' : 'Hide password'"
+              (click)="hidePassword = !hidePassword"
+            >
+              <i [class]="hidePassword ? 'bi bi-eye' : 'bi bi-eye-slash'"></i>
+            </button>
+            @if (form.get('password')?.hasError('required')) {
+              <mat-error>Password is required</mat-error>
+            }
+            @if (form.get('password')?.hasError('minlength')) {
+              <mat-error>Minimum 6 characters</mat-error>
+            }
+          </mat-form-field>
+
+          <button mat-flat-button color="primary" type="submit" class="auth-submit" [disabled]="loading">
+            {{ loading ? 'Signing in...' : 'Sign In to Dashboard' }}
+          </button>
+        </form>
+
+        <div class="auth-divider-footer">
+          <a routerLink="/admin/login" class="auth-link">Switch to Admin Login</a>
+          <span class="badge badge-accent">Platform Admin</span>
+        </div>
+      </div>
+    </div>
+  </section>
+</div>

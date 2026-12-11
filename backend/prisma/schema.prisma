@@ -1,0 +1,177 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum EventStatus {
+  DRAFT
+  PUBLISHED
+  UNPUBLISHED
+  CANCELLED
+  COMPLETED
+}
+
+enum FieldType {
+  SHORT_TEXT
+  LONG_TEXT
+  EMAIL
+  PHONE
+  NUMBER
+  DROPDOWN
+  RADIO
+  CHECKBOX
+  DATE
+  FILE_UPLOAD
+}
+
+enum RegistrationStatus {
+  CONFIRMED
+  CANCELLED
+  WAITLISTED
+}
+
+model Organization {
+  id            String    @id @default(uuid())
+  name          String
+  email         String    @unique
+  phone         String?
+  password      String
+  logo          String?
+  description   String?
+  isActive      Boolean   @default(true)
+  createdAt     DateTime  @default(now())
+  updatedAt     DateTime  @updatedAt
+
+  events        Event[]
+  users         User[]
+
+  @@map("organizations")
+}
+
+model User {
+  id             String       @id @default(uuid())
+  email          String       @unique
+  password       String
+  firstName      String
+  lastName       String
+  role           UserRole     @default(ORG_ADMIN)
+  organizationId String
+  organization   Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  createdAt      DateTime     @default(now())
+  updatedAt      DateTime     @updatedAt
+
+  @@map("users")
+}
+
+enum UserRole {
+  ORG_ADMIN
+  ORG_MEMBER
+}
+
+model Event {
+  id                String            @id @default(uuid())
+  organizationId    String
+  organization      Organization      @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  name              String
+  description       String?
+  category          String?
+  date              DateTime
+  startTime         String
+  endTime           String
+  venue             String?
+  isOnline          Boolean           @default(false)
+  onlineLink        String?
+  organizerDetails  String?
+  contactInfo       String?
+  bannerUrl         String?
+  logoUrl           String?
+  status            EventStatus       @default(DRAFT)
+  slug              String            @unique
+  publishedAt       DateTime?
+  createdAt         DateTime          @default(now())
+  updatedAt         DateTime          @updatedAt
+
+  landingPage       LandingPage?
+  registrationForm  RegistrationForm?
+  ticketCategories  TicketCategory[]
+  registrations     Registration[]
+
+  @@map("events")
+}
+
+model LandingPage {
+  id            String   @id @default(uuid())
+  eventId       String   @unique
+  event         Event    @relation(fields: [eventId], references: [id], onDelete: Cascade)
+  templateId    String   @default("default")
+  customColors  Json?
+  customFonts   Json?
+  sections      Json[]
+  createdAt     DateTime @default(now())
+  updatedAt     DateTime @updatedAt
+
+  @@map("landing_pages")
+}
+
+model RegistrationForm {
+  id        String   @id @default(uuid())
+  eventId   String   @unique
+  event     Event    @relation(fields: [eventId], references: [id], onDelete: Cascade)
+  fields    Json[]
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@map("registration_forms")
+}
+
+model TicketCategory {
+  id                   String   @id @default(uuid())
+  eventId              String
+  event                Event    @relation(fields: [eventId], references: [id], onDelete: Cascade)
+  name                 String
+  description          String?
+  quantity             Int
+  maxPerRegistration   Int      @default(1)
+  salesStart           DateTime?
+  salesEnd             DateTime?
+  isActive             Boolean  @default(true)
+  createdAt            DateTime @default(now())
+  updatedAt            DateTime @updatedAt
+
+  registrations        Registration[]
+
+  @@map("ticket_categories")
+}
+
+model Registration {
+  id                 String             @id @default(uuid())
+  eventId            String
+  event              Event              @relation(fields: [eventId], references: [id], onDelete: Cascade)
+  ticketCategoryId   String
+  ticketCategory     TicketCategory     @relation(fields: [ticketCategoryId], references: [id], onDelete: Cascade)
+  formData           Json
+  registrationId     String             @unique @default(uuid())
+  status             RegistrationStatus @default(CONFIRMED)
+  emailSent          Boolean            @default(false)
+  qrCode             String?
+  createdAt          DateTime           @default(now())
+  updatedAt          DateTime           @updatedAt
+
+  @@map("registrations")
+}
+
+model Admin {
+  id        String   @id @default(uuid())
+  email     String   @unique
+  password  String
+  name      String
+  role      String   @default("SUPER_ADMIN")
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@map("admins")
+}

@@ -1,0 +1,275 @@
+@if (loading() && !event) {
+  <div class="public-loading">
+    <mat-spinner diameter="44"></mat-spinner>
+    <p>Loading event...</p>
+  </div>
+} @else if (notFound || !event) {
+  <div class="public-not-found">
+    <div class="empty-icon"><i class="bi bi-calendar-x"></i></div>
+    <h1>Event not available</h1>
+    <p>This event link may be unpublished, closed, or does not exist.</p>
+  </div>
+} @else {
+  <div
+    class="public-shell"
+    [style.background]="backgroundColor"
+    [style.color]="textColor"
+    [style.font-family]="fontFamily"
+  >
+    <div class="public-topbar">
+      <div class="public-container public-topbar-inner">
+        <div class="topbar-org">
+          @if (event.logoUrl || event.organization?.logo) {
+            <img [src]="resolveMedia(event.logoUrl || event.organization?.logo)" alt="Logo" class="org-logo" />
+          } @else {
+            <div class="brand-mark" style="width: 2rem; height: 2rem; font-size: 0.95rem;"><i class="bi bi-ticket-perforated"></i></div>
+          }
+          <div style="min-width: 0;">
+            <div class="topbar-org-name">{{ event.organization?.name || 'Stagecraft Event' }}</div>
+            <div class="topbar-slug mono">/event/{{ event.slug }}</div>
+          </div>
+        </div>
+        <a href="#register-card" mat-flat-button color="primary">Register Free</a>
+      </div>
+    </div>
+
+    <header
+      class="public-hero"
+      [class.hero-classic]="event.landingPage?.templateId === 'classic'"
+      [class.hero-minimal]="event.landingPage?.templateId === 'minimal'"
+      [style.border-top]="'4px solid ' + primaryColor"
+    >
+      <div class="public-container hero-layout" [class.has-banner]="!!event.bannerUrl">
+        <div>
+          <div class="hero-badges">
+            @if (event.category) {
+              <span class="badge badge-info">{{ event.category }}</span>
+            }
+            <span class="badge" [ngClass]="event.registrationsOpen ? 'badge-success' : 'badge-danger'">
+              {{ event.registrationsOpen ? 'Open for Registration' : 'Registration Closed' }}
+            </span>
+          </div>
+
+          <h1>{{ event.name }}</h1>
+
+          <div class="hero-meta">
+            <span><i class="bi bi-calendar-event" [style.color]="primaryColor"></i> {{ event.date | date:'fullDate' }}</span>
+            <span><i class="bi bi-clock" [style.color]="primaryColor"></i> {{ event.startTime }} - {{ event.endTime }}</span>
+            <span>
+              <i class="bi" [ngClass]="event.isOnline ? 'bi-camera-video' : 'bi-geo-alt'" [style.color]="primaryColor"></i>
+              {{ event.isOnline ? 'Online Event' : (event.venue || 'TBA') }}
+            </span>
+          </div>
+        </div>
+
+        @if (event.bannerUrl) {
+          <img [src]="resolveMedia(event.bannerUrl)" alt="Event Banner" class="hero-banner" />
+        }
+      </div>
+    </header>
+
+    <main class="public-container public-grid">
+      <div class="public-content">
+        @if (event.description) {
+          <section class="content-card">
+            <h2>Overview</h2>
+            <p class="section-text">{{ event.description }}</p>
+          </section>
+        }
+
+        @for (section of event.landingPage?.sections || []; track $index) {
+          <section class="content-card" [style.border-top]="'3px solid ' + primaryColor">
+            <h2 [style.color]="primaryColor">{{ section.title }}</h2>
+            <p class="section-text">{{ section.content }}</p>
+            @if (section.imageUrl) {
+              <img [src]="resolveMedia(section.imageUrl)" alt="{{ section.title }}" class="section-img" />
+            }
+          </section>
+        }
+
+        @if (event.organizerDetails || event.contactInfo) {
+          <section class="content-card">
+            <h2>Organizer & Contact</h2>
+            @if (event.organizerDetails) {
+              <p class="section-text">{{ event.organizerDetails }}</p>
+            }
+            @if (event.contactInfo) {
+              <p class="section-text" style="color: var(--color-muted); margin-top: 0.5rem;">
+                <i class="bi bi-envelope"></i> {{ event.contactInfo }}
+              </p>
+            }
+          </section>
+        }
+      </div>
+
+      <aside id="register-card" class="public-sidebar">
+        @if (confirmation) {
+          <div class="ticket-pass-card">
+            <div class="pass-badge"><i class="bi bi-check-circle-fill"></i> Registration Confirmed</div>
+            <h2>{{ confirmation.event?.name }}</h2>
+            <p class="mono" style="font-weight: 700; color: var(--color-primary);">
+              {{ confirmation.registration?.registrationId }}
+            </p>
+
+            <div class="pass-meta">
+              <div><span>Ticket:</span> <strong>{{ confirmation.ticketCategory?.name }}</strong></div>
+              <div><span>Date:</span> <strong>{{ confirmation.event?.date | date:'mediumDate' }}</strong></div>
+              <div><span>Time:</span> <strong>{{ confirmation.event?.startTime }} - {{ confirmation.event?.endTime }}</strong></div>
+              <div><span>Email:</span> <strong>{{ confirmation.registration?.emailSent ? 'Confirmation Sent' : 'Confirmed (Sandbox)' }}</strong></div>
+            </div>
+
+            @if (qrDataUrl) {
+              <div class="qr-box">
+                <img [src]="qrDataUrl" alt="Ticket QR Code" />
+                <span>Show QR code at check-in</span>
+              </div>
+            }
+
+            <div class="pass-actions">
+              @if (qrDataUrl) {
+                <button mat-flat-button color="primary" type="button" (click)="downloadQr()">
+                  <i class="bi bi-download"></i> Download QR
+                </button>
+              }
+              <button mat-stroked-button type="button" (click)="printTicket()">
+                <i class="bi bi-printer"></i> Print Pass
+              </button>
+              <button mat-button type="button" (click)="registerAnother()">
+                Register Another
+              </button>
+            </div>
+          </div>
+        } @else {
+          <div class="register-card">
+            <h2 style="margin: 0 0 0.35rem;">Register (Free)</h2>
+            <p style="margin: 0 0 1.25rem; color: var(--color-muted); font-size: 0.9rem;">
+              Select a ticket category and complete your details.
+            </p>
+
+            @if (!event.registrationsOpen) {
+              <div class="closed-banner">
+                <i class="bi bi-lock"></i>
+                <div>
+                  <strong>Registrations Closed</strong>
+                  <div style="font-size: 0.85rem;">All tickets are sold out or registration has ended.</div>
+                </div>
+              </div>
+            } @else {
+              <form (ngSubmit)="submitRegistration()">
+                <div class="ticket-options">
+                  @for (t of event.ticketCategories; track t.id) {
+                    <label
+                      class="ticket-option"
+                      [class.selected]="selectedTicketId === t.id"
+                      [class.disabled]="!t.isAvailable"
+                    >
+                      <input
+                        type="radio"
+                        name="ticketCategory"
+                        [value]="t.id"
+                        [(ngModel)]="selectedTicketId"
+                        [disabled]="!t.isAvailable"
+                      />
+                      <div class="ticket-option-body">
+                        <div style="display: flex; justify-content: space-between; align-items: center; gap: 0.5rem;">
+                          <strong>{{ t.name }}</strong>
+                          @if (t.isAvailable) {
+                            <span class="badge badge-success">{{ t.remainingSeats }} left</span>
+                          } @else {
+                            <span class="badge badge-danger">{{ t.unavailableReason || 'Closed' }}</span>
+                          }
+                        </div>
+                        @if (t.description) {
+                          <div style="font-size: 0.82rem; color: var(--color-muted); margin-top: 0.2rem;">{{ t.description }}</div>
+                        }
+                      </div>
+                    </label>
+                  }
+                </div>
+
+                <div class="dynamic-fields">
+                  @for (field of fields; track field.key) {
+                    @switch (field.normType) {
+                      @case ('LONG_TEXT') {
+                        <mat-form-field appearance="outline" class="form-field full">
+                          <mat-label>{{ field.label }}{{ field.required ? ' *' : '' }}</mat-label>
+                          <textarea matInput [(ngModel)]="formValues[field.key]" [name]="field.key" rows="3" [required]="field.required"></textarea>
+                        </mat-form-field>
+                      }
+                      @case ('DROPDOWN') {
+                        <mat-form-field appearance="outline" class="form-field full">
+                          <mat-label>{{ field.label }}{{ field.required ? ' *' : '' }}</mat-label>
+                          <mat-select [(ngModel)]="formValues[field.key]" [name]="field.key" [required]="field.required">
+                            @for (opt of field.options || []; track opt) {
+                              <mat-option [value]="opt">{{ opt }}</mat-option>
+                            }
+                          </mat-select>
+                        </mat-form-field>
+                      }
+                      @case ('RADIO') {
+                        <div class="radio-group-block">
+                          <label class="group-label">{{ field.label }}{{ field.required ? ' *' : '' }}</label>
+                          <mat-radio-group [(ngModel)]="formValues[field.key]" [name]="field.key" class="radio-column">
+                            @for (opt of field.options || []; track opt) {
+                              <mat-radio-button [value]="opt">{{ opt }}</mat-radio-button>
+                            }
+                          </mat-radio-group>
+                        </div>
+                      }
+                      @case ('CHECKBOX') {
+                        <div class="radio-group-block">
+                          <label class="group-label">{{ field.label }}{{ field.required ? ' *' : '' }}</label>
+                          @if (field.options?.length) {
+                            <div class="radio-column">
+                              @for (opt of field.options; track opt) {
+                                <mat-checkbox (change)="toggleCheckboxOption(field.key, opt, $event.checked)">
+                                  {{ opt }}
+                                </mat-checkbox>
+                              }
+                            </div>
+                          } @else {
+                            <mat-checkbox [(ngModel)]="formValues[field.key]" [name]="field.key">
+                              {{ field.label }}
+                            </mat-checkbox>
+                          }
+                        </div>
+                      }
+                      @case ('FILE_UPLOAD') {
+                        <div class="radio-group-block">
+                          <label class="group-label">{{ field.label }}{{ field.required ? ' *' : '' }}</label>
+                          <input type="file" (change)="onFileUpload($event, field.key)" />
+                        </div>
+                      }
+                      @default {
+                        <mat-form-field appearance="outline" class="form-field full">
+                          <mat-label>{{ field.label }}{{ field.required ? ' *' : '' }}</mat-label>
+                          <input
+                            matInput
+                            [type]="field.normType === 'EMAIL' ? 'email' : field.normType === 'NUMBER' ? 'number' : field.normType === 'DATE' ? 'date' : field.normType === 'PHONE' ? 'tel' : 'text'"
+                            [(ngModel)]="formValues[field.key]"
+                            [name]="field.key"
+                            [required]="field.required"
+                          />
+                        </mat-form-field>
+                      }
+                    }
+                  }
+                </div>
+
+                <button
+                  mat-flat-button
+                  color="primary"
+                  type="submit"
+                  style="width: 100%; height: 46px; font-weight: 600; margin-top: 0.5rem;"
+                  [disabled]="submitting()"
+                >
+                  {{ submitting() ? 'Registering...' : 'Complete Free Registration' }}
+                </button>
+              </form>
+            }
+          </div>
+        }
+      </aside>
+    </main>
+  </div>
+}

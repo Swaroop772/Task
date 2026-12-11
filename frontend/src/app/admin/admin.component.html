@@ -1,0 +1,148 @@
+<div class="page-header">
+  <div class="page-header-text">
+    <h1>Platform Admin Panel</h1>
+    <p>Monitor all organizations and events, manage status, and moderate content.</p>
+  </div>
+</div>
+
+@if (loading()) {
+  <div class="loading">
+    <mat-spinner diameter="40"></mat-spinner>
+    <p>Loading admin data...</p>
+  </div>
+} @else {
+  <div class="stats-grid">
+    <div class="stat-card">
+      <div class="stat-top">
+        <span class="stat-label">Organizations</span>
+        <div class="stat-icon" style="background: var(--color-primary-soft); color: var(--color-primary);"><i class="bi bi-building"></i></div>
+      </div>
+      <div class="stat-value">{{ stats.totalOrganizations }}</div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-top">
+        <span class="stat-label">Platform Events</span>
+        <div class="stat-icon" style="background: var(--color-surface-container); color: var(--color-secondary);"><i class="bi bi-calendar-event"></i></div>
+      </div>
+      <div class="stat-value">{{ stats.totalEvents }}</div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-top">
+        <span class="stat-label">Registrations</span>
+        <div class="stat-icon" style="background: var(--color-accent-soft); color: var(--color-accent);"><i class="bi bi-people"></i></div>
+      </div>
+      <div class="stat-value">{{ stats.totalRegistrations }}</div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-top">
+        <span class="stat-label">Ticket Categories</span>
+        <div class="stat-icon" style="background: var(--color-success-soft); color: var(--color-success);"><i class="bi bi-ticket-perforated"></i></div>
+      </div>
+      <div class="stat-value">{{ stats.totalTicketCategories }}</div>
+    </div>
+  </div>
+
+  @if (organizations.length === 0) {
+    <div class="empty-state" style="margin-bottom: 1.5rem;">
+      <div class="empty-icon"><i class="bi bi-building"></i></div>
+      <h3>No data</h3>
+      <p>No organizations available yet.</p>
+    </div>
+  } @else {
+    <div class="table-container" style="margin-bottom: 1.5rem;">
+      <div class="table-title">
+        <span>Organizations ({{ organizations.length }})</span>
+      </div>
+      <div class="table-scroll">
+        <table class="data-table">
+          <thead>
+            <tr>
+              <th>Name</th>
+              <th>Email</th>
+              <th>Events</th>
+              <th>Status</th>
+              <th>Created</th>
+              <th>Actions</th>
+            </tr>
+          </thead>
+          <tbody>
+            @for (org of organizations; track org.id) {
+              <tr>
+                <td><strong>{{ org.name }}</strong></td>
+                <td>{{ org.email }}</td>
+                <td>{{ org._count?.events ?? 0 }}</td>
+                <td>
+                  <span class="status-badge" [class]="'status-' + (org.isActive ? 'active' : 'inactive')">
+                    {{ org.isActive ? 'Active' : 'Inactive' }}
+                  </span>
+                </td>
+                <td>{{ org.createdAt ? (org.createdAt | date:'mediumDate') : '-' }}</td>
+                <td>
+                  <div class="actions">
+                    <button mat-stroked-button type="button" (click)="toggleOrgStatus(org)">
+                      {{ org.isActive ? 'Deactivate' : 'Activate' }}
+                    </button>
+                    <button mat-icon-button type="button" class="danger-btn" aria-label="Delete organization" (click)="deleteOrganization(org.id)">
+                      <i class="bi bi-trash"></i>
+                    </button>
+                  </div>
+                </td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+    </div>
+  }
+
+  @if (events.length === 0) {
+    <div class="empty-state">
+      <div class="empty-icon"><i class="bi bi-calendar-event"></i></div>
+      <h3>No data</h3>
+      <p>No events created across the platform yet.</p>
+    </div>
+  } @else {
+    <div class="table-container">
+      <div class="table-title">
+        <span>All Platform Events ({{ events.length }})</span>
+      </div>
+      <div class="table-scroll">
+        <table class="data-table">
+          <thead>
+            <tr>
+              <th>Event</th>
+              <th>Organization</th>
+              <th>Registrations</th>
+              <th>Status</th>
+              <th>Actions</th>
+            </tr>
+          </thead>
+          <tbody>
+            @for (ev of events; track ev.id) {
+              <tr>
+                <td><strong>{{ ev.name }}</strong></td>
+                <td>{{ ev.organization?.name || '-' }}</td>
+                <td>{{ ev._count?.registrations ?? 0 }}</td>
+                <td>
+                  <span class="badge" [ngClass]="ev.status === 'PUBLISHED' ? 'badge-success' : 'badge-secondary'">
+                    {{ ev.status }}
+                  </span>
+                </td>
+                <td>
+                  <div class="actions">
+                    <button mat-stroked-button type="button" (click)="takeDownEvent(ev)">
+                      {{ ev.status === 'PUBLISHED' ? 'Take Down' : 'Restore' }}
+                    </button>
+                    <button mat-icon-button type="button" class="danger-btn" aria-label="Delete event" (click)="deleteEvent(ev.id)">
+                      <i class="bi bi-trash"></i>
+                    </button>
+                  </div>
+                </td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+    </div>
+  }
+}

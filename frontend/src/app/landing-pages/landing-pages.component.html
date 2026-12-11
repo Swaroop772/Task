@@ -1,0 +1,344 @@
+@if (!studioOpen) {
+  <div style="padding: 1.5rem 2rem; max-width: 1360px; margin: 0 auto;">
+    <div class="page-header">
+      <div class="page-header-text">
+        <h1>Landing Page Builder</h1>
+        <p>Build custom event pages with templates, ordered sections, brand colors, fonts, and live preview.</p>
+      </div>
+      <button mat-flat-button color="primary" type="button" (click)="addPage()">
+        <i class="bi bi-plus-lg"></i> Configure Page
+      </button>
+    </div>
+
+    @if (loading()) {
+      <div class="loading">
+        <mat-spinner diameter="40"></mat-spinner>
+        <p>Loading landing pages...</p>
+      </div>
+    } @else if (pages.length === 0) {
+      <div class="empty-state">
+        <div class="empty-icon"><i class="bi bi-layout-text-window-reverse"></i></div>
+        <h3>No data</h3>
+        <p>No landing pages available yet. Open the Stagecraft studio to design your event page.</p>
+        <button mat-flat-button color="primary" type="button" (click)="addPage()">
+          <i class="bi bi-plus-lg"></i> Launch Page Studio
+        </button>
+      </div>
+    } @else {
+      <div class="table-container">
+        <div class="table-title">
+          <span>Landing Pages ({{ pages.length }})</span>
+        </div>
+        <div class="table-scroll">
+          <table class="data-table">
+            <thead>
+              <tr>
+                <th>Event</th>
+                <th>Template</th>
+                <th>Sections</th>
+                <th>Theme</th>
+                <th>Actions</th>
+              </tr>
+            </thead>
+            <tbody>
+              @for (page of pages; track page.id) {
+                <tr>
+                  <td><strong>{{ page.event?.name || page.eventId }}</strong></td>
+                  <td style="text-transform: capitalize;">{{ page.templateId || 'default' }}</td>
+                  <td><span class="badge badge-info">{{ page.sections?.length || 0 }} sections</span></td>
+                  <td>
+                    <span class="status-badge" [class]="'status-' + (page.customColors ? 'custom' : 'default')">
+                      {{ page.customColors ? 'Custom' : 'Default' }}
+                    </span>
+                  </td>
+                  <td>
+                    <div class="actions">
+                      <button mat-flat-button color="primary" type="button" (click)="editPage(page)">
+                        <i class="bi bi-sliders"></i> Open Studio
+                      </button>
+                      <button mat-stroked-button type="button" (click)="openPreview(page)">
+                        <i class="bi bi-eye"></i> Preview
+                      </button>
+                      @if ($any(page.event)?.slug) {
+                        <button mat-button type="button" (click)="openPublicPage($any(page.event).slug)">
+                          <i class="bi bi-box-arrow-up-right"></i> Public
+                        </button>
+                      }
+                      <button mat-icon-button type="button" class="danger-btn" aria-label="Delete page" (click)="deletePage(page.eventId)">
+                        <i class="bi bi-trash"></i>
+                      </button>
+                    </div>
+                  </td>
+                </tr>
+              }
+            </tbody>
+          </table>
+        </div>
+      </div>
+    }
+  </div>
+} @else {
+  <!-- Three-Pane Stagecraft Studio -->
+  <div class="studio-shell">
+    <header class="studio-topbar">
+      <div class="studio-topbar-left">
+        <button mat-stroked-button type="button" (click)="studioOpen = false">
+          <i class="bi bi-arrow-left"></i> Back
+        </button>
+        @if (!editing) {
+          <mat-form-field appearance="outline" class="studio-event-select">
+            <mat-label>Target Event</mat-label>
+            <mat-select [(ngModel)]="form.eventId" name="eventId">
+              @for (ev of events; track ev.id) {
+                <mat-option [value]="ev.id">{{ ev.name }}</mat-option>
+              }
+            </mat-select>
+          </mat-form-field>
+        } @else {
+          <div>
+            <div class="studio-event-name">{{ activeEvent?.name || 'Event Landing Page' }}</div>
+            <div class="studio-event-slug mono">/event/{{ activeEvent?.slug || '...' }}</div>
+          </div>
+          <span class="badge badge-success">{{ activeEvent?.status || 'DRAFT' }}</span>
+        }
+      </div>
+
+      <div class="studio-topbar-right">
+        <mat-form-field appearance="outline" class="studio-template-select">
+          <mat-label>Template</mat-label>
+          <mat-select [(ngModel)]="form.templateId" name="templateId">
+            @for (tpl of templates; track tpl.value) {
+              <mat-option [value]="tpl.value">{{ tpl.label }}</mat-option>
+            }
+          </mat-select>
+        </mat-form-field>
+
+        <button mat-stroked-button type="button" (click)="openPreview()">
+          <i class="bi bi-eye"></i> Preview
+        </button>
+        <button mat-flat-button color="primary" type="button" [disabled]="saving" (click)="onSubmit()">
+          <i class="bi bi-check2-circle"></i> {{ saving ? 'Saving...' : (editing ? 'Save Changes' : 'Publish Page') }}
+        </button>
+      </div>
+    </header>
+
+    <div class="studio-grid">
+      <!-- Left Rail: Sections / Theme -->
+      <aside class="studio-left">
+        <div class="studio-tabs">
+          <button type="button" [class.active]="leftTab === 'sections'" (click)="leftTab = 'sections'">Sections</button>
+          <button type="button" [class.active]="leftTab === 'theme'" (click)="leftTab = 'theme'">Theme</button>
+        </div>
+
+        @if (leftTab === 'sections') {
+          <div class="studio-pane-body">
+            <div class="studio-pane-label">Page Sections ({{ form.sections.length }})</div>
+            <div class="section-list">
+              @for (sec of form.sections; track $index; let i = $index) {
+                <div
+                  class="section-list-item"
+                  [class.selected]="selectedSectionIndex === i"
+                  (click)="selectedSectionIndex = i"
+                >
+                  <div class="section-item-info">
+                    <span class="section-type-tag">{{ sec.type }}</span>
+                    <span class="section-item-title">{{ sec.title || 'Untitled' }}</span>
+                  </div>
+                  <div class="section-item-actions">
+                    <button type="button" title="Move up" [disabled]="i === 0" (click)="moveSection(i, -1, $event)">
+                      <i class="bi bi-arrow-up"></i>
+                    </button>
+                    <button type="button" title="Move down" [disabled]="i === form.sections.length - 1" (click)="moveSection(i, 1, $event)">
+                      <i class="bi bi-arrow-down"></i>
+                    </button>
+                    <button type="button" class="danger-btn" title="Remove" (click)="removeSection(i, $event)">
+                      <i class="bi bi-trash"></i>
+                    </button>
+                  </div>
+                </div>
+              }
+            </div>
+
+            <div class="studio-pane-label" style="margin-top: 1.25rem;">Add Section</div>
+            <div class="preset-chips">
+              @for (preset of sectionPresets; track preset.type) {
+                <button type="button" class="preset-chip" (click)="addSection(preset)">
+                  <i class="bi bi-plus"></i> {{ preset.title }}
+                </button>
+              }
+            </div>
+          </div>
+        } @else {
+          <div class="studio-pane-body">
+            <div class="studio-pane-label">Typography</div>
+            <mat-form-field appearance="outline" class="form-field full">
+              <mat-label>Font Family</mat-label>
+              <mat-select [(ngModel)]="form.headingFont" name="headingFont" (selectionChange)="form.bodyFont = form.headingFont">
+                @for (font of fonts; track font) {
+                  <mat-option [value]="font">{{ font }}</mat-option>
+                }
+              </mat-select>
+            </mat-form-field>
+
+            <div class="studio-pane-label" style="margin-top: 0.75rem;">Brand Colors</div>
+            <div class="color-stack">
+              <label class="color-picker-item">
+                <span>Primary</span>
+                <input type="color" [(ngModel)]="form.primaryColor" name="primaryColor" />
+              </label>
+              <label class="color-picker-item">
+                <span>Accent</span>
+                <input type="color" [(ngModel)]="form.secondaryColor" name="secondaryColor" />
+              </label>
+              <label class="color-picker-item">
+                <span>Canvas</span>
+                <input type="color" [(ngModel)]="form.backgroundColor" name="backgroundColor" />
+              </label>
+              <label class="color-picker-item">
+                <span>Text</span>
+                <input type="color" [(ngModel)]="form.textColor" name="textColor" />
+              </label>
+            </div>
+          </div>
+        }
+      </aside>
+
+      <!-- Center Live Canvas -->
+      <section class="studio-canvas">
+        <div
+          class="canvas-frame"
+          [style.background]="form.backgroundColor"
+          [style.color]="form.textColor"
+          [style.font-family]="form.bodyFont"
+        >
+          <div class="canvas-hero" [style.border-bottom]="'1px solid var(--color-border)'">
+            @if (activeEvent?.bannerUrl) {
+              <img [src]="resolveMedia(activeEvent!.bannerUrl)" alt="Event banner" class="canvas-banner" />
+            }
+            <div class="canvas-hero-meta">
+              <span class="canvas-pill" [style.background]="form.primaryColor" style="color: #fff;">
+                {{ activeEvent?.category || 'Event' }}
+              </span>
+              <span class="canvas-pill" [style.background]="form.secondaryColor" style="color: #fff;">
+                {{ form.templateId }}
+              </span>
+            </div>
+            <h1 [style.font-family]="form.headingFont" [style.color]="form.textColor">
+              {{ activeEvent?.name || 'Your Event Title' }}
+            </h1>
+            <p class="canvas-sub">
+              {{ activeEvent?.date ? (activeEvent!.date | date:'fullDate') : 'Event Date' }}
+              @if (activeEvent?.venue) { · {{ activeEvent!.venue }} }
+            </p>
+          </div>
+
+          <div class="canvas-sections">
+            @if (form.sections.length === 0) {
+              <div class="canvas-empty">Add sections from the left panel to compose your event landing page.</div>
+            } @else {
+              @for (section of form.sections; track $index; let i = $index) {
+                <article
+                  class="canvas-section-card"
+                  [class.active-section]="selectedSectionIndex === i"
+                  (click)="selectedSectionIndex = i"
+                >
+                  <div class="canvas-section-header">
+                    <h2 [style.font-family]="form.headingFont" [style.color]="form.primaryColor">
+                      {{ section.title || 'Untitled Section' }}
+                    </h2>
+                    <span class="section-type-tag">{{ section.type }}</span>
+                  </div>
+                  <p class="canvas-section-body">{{ section.content || 'Click to edit section content in the right inspector...' }}</p>
+                  @if (section.imageUrl) {
+                    <img [src]="resolveMedia(section.imageUrl)" alt="Section visual" class="canvas-section-img" />
+                  }
+                </article>
+              }
+            }
+          </div>
+        </div>
+      </section>
+
+      <!-- Right Inspector -->
+      <aside class="studio-right">
+        @if (selectedSection; as sec) {
+          <div class="studio-pane-body">
+            <div class="studio-pane-label">Section Inspector · {{ sec.type }}</div>
+
+            <mat-form-field appearance="outline" class="form-field full">
+              <mat-label>Section Heading</mat-label>
+              <input matInput type="text" [(ngModel)]="sec.title" name="inspectorTitle" />
+            </mat-form-field>
+
+            <mat-form-field appearance="outline" class="form-field full">
+              <mat-label>Content</mat-label>
+              <textarea matInput [(ngModel)]="sec.content" name="inspectorContent" rows="6" placeholder="Write section details..."></textarea>
+            </mat-form-field>
+
+            <mat-form-field appearance="outline" class="form-field full">
+              <mat-label>Section Image URL (Optional)</mat-label>
+              <input matInput type="text" [(ngModel)]="sec.imageUrl" name="inspectorImage" />
+            </mat-form-field>
+
+            <label class="upload-chip" style="width: 100%; justify-content: center;">
+              <input type="file" accept="image/*" hidden (change)="onSectionImageUpload($event, selectedSectionIndex)" />
+              <i class="bi bi-cloud-arrow-up"></i>
+              {{ uploadingSectionIndex === selectedSectionIndex ? 'Uploading...' : 'Upload Section Image' }}
+            </label>
+          </div>
+        } @else {
+          <div class="studio-pane-body">
+            <div class="canvas-empty">Select a section on the left or center canvas to edit its content.</div>
+          </div>
+        }
+      </aside>
+    </div>
+  </div>
+}
+
+@if (showPreview) {
+  <div class="modal-backdrop" (click)="showPreview = false">
+    <div class="modal-card modal-lg" (click)="$event.stopPropagation()">
+      <div class="modal-header">
+        <h2>Landing Page Preview ({{ form.templateId }})</h2>
+        <button mat-icon-button type="button" aria-label="Close" (click)="showPreview = false">
+          <i class="bi bi-x-lg"></i>
+        </button>
+      </div>
+      <div
+        class="modal-body"
+        [style.background]="form.backgroundColor"
+        [style.color]="form.textColor"
+        [style.font-family]="form.bodyFont"
+      >
+        <div
+          class="preview-hero"
+          [style.background]="'linear-gradient(135deg, ' + form.primaryColor + ', ' + form.secondaryColor + ')'"
+        >
+          @if (previewEvent?.bannerUrl) {
+            <img [src]="resolveMedia(previewEvent!.bannerUrl)" alt="Event banner" class="preview-banner" />
+          }
+          <h1 style="margin: 0 0 0.5rem; color: #fff;">{{ previewEvent?.name || 'Your Event Title' }}</h1>
+          <p style="margin: 0; color: rgba(255,255,255,0.92);">
+            {{ previewEvent?.date ? (previewEvent!.date | date:'fullDate') : 'Event Date' }}
+            @if (previewEvent?.venue) { · {{ previewEvent!.venue }} }
+          </p>
+        </div>
+
+        @if (previewEvent?.description) {
+          <p style="margin: 1.25rem 0; line-height: 1.6;">{{ previewEvent!.description }}</p>
+        }
+
+        @for (section of form.sections; track $index) {
+          <div class="preview-section" [style.border-left-color]="form.primaryColor">
+            <h3 [style.color]="form.primaryColor" style="margin: 0 0 0.5rem;">{{ section.title }}</h3>
+            <p style="margin: 0; white-space: pre-line; line-height: 1.6;">{{ section.content || 'Section content preview...' }}</p>
+            @if (section.imageUrl) {
+              <img [src]="resolveMedia(section.imageUrl)" alt="Section visual" style="max-width: 100%; border-radius: 8px; margin-top: 0.75rem;" />
+            }
+          </div>
+        }
+      </div>
+    </div>
+  </div>
+}

@@ -1,0 +1,159 @@
+<div class="auth-split">
+  <section class="auth-showcase" aria-hidden="true">
+    <div class="auth-showcase-grid"></div>
+    <div class="auth-showcase-orb orb-1"></div>
+    <div class="auth-showcase-orb orb-2"></div>
+
+    <div class="auth-showcase-brand">
+      <div class="brand-mark"><i class="bi bi-ticket-perforated"></i></div>
+      <span class="auth-showcase-brand-name">Stagecraft</span>
+    </div>
+
+    <div class="auth-showcase-body">
+      <h2>Set up your organization studio in under two minutes.</h2>
+      <p>Create an isolated workspace for your team to design event pages, manage ticket capacities, and track attendee sign-ups.</p>
+
+      <div class="auth-motion-stack">
+        <div class="motion-preview-card">
+          <div>
+            <div class="motion-preview-title">Custom Landing Page Builder</div>
+            <div class="motion-preview-sub">Reorderable sections · Live preview</div>
+          </div>
+          <span class="motion-preview-pill">No Code</span>
+        </div>
+
+        <div class="motion-preview-card card-delayed">
+          <div>
+            <div class="motion-preview-title">Automated Seat Tracking</div>
+            <div class="motion-preview-sub">Free tiers · Sales windows · CSV export</div>
+          </div>
+          <span class="motion-preview-pill">Live</span>
+        </div>
+      </div>
+    </div>
+
+    <div class="auth-showcase-footer">
+      <span><i class="bi bi-shield-check"></i> Tenant-isolated data</span>
+      <span><i class="bi bi-envelope-check"></i> Email confirmations</span>
+      <span><i class="bi bi-qr-code"></i> Downloadable QR passes</span>
+    </div>
+  </section>
+
+  <section class="auth-panel">
+    <div class="auth-right-motion" aria-hidden="true">
+      <div class="motion-shape shape-1"></div>
+      <div class="motion-shape shape-2"></div>
+      <div class="motion-shape shape-3"></div>
+      <div class="motion-dot"></div>
+    </div>
+
+    <div class="auth-panel-inner">
+      <div class="auth-mobile-header">
+        <div class="brand-mark"><i class="bi bi-ticket-perforated"></i></div>
+        <div class="auth-brand-title">Stagecraft</div>
+        <div class="auth-brand-sub">Create your organizer workspace</div>
+      </div>
+
+      <div class="auth-card">
+        <div class="auth-tabs" role="tablist" aria-label="Authentication mode">
+          <a routerLink="/auth/login" class="auth-tab">Sign In</a>
+          <a routerLink="/auth/signup" class="auth-tab active" aria-current="page">Register Organization</a>
+        </div>
+
+        <h1>Register organization</h1>
+        <p class="auth-subtitle">Launch events, landing pages, dynamic forms, and free ticket registration.</p>
+
+        <form [formGroup]="form" (ngSubmit)="onSubmit()">
+          <mat-form-field appearance="outline" class="full-width">
+            <mat-label>Organization Name</mat-label>
+            <i class="bi bi-building" matPrefix></i>
+            <input matInput formControlName="name" placeholder="Northstar Guild" />
+            @if (form.get('name')?.hasError('required')) {
+              <mat-error>Name is required</mat-error>
+            }
+            @if (form.get('name')?.hasError('minlength')) {
+              <mat-error>Minimum 3 characters</mat-error>
+            }
+          </mat-form-field>
+
+          <div class="auth-grid">
+            <mat-form-field appearance="outline" class="full-width">
+              <mat-label>Work Email</mat-label>
+              <i class="bi bi-envelope" matPrefix></i>
+              <input matInput type="email" formControlName="email" placeholder="org@example.com" />
+              @if (form.get('email')?.hasError('required')) {
+                <mat-error>Email is required</mat-error>
+              }
+              @if (form.get('email')?.hasError('email')) {
+                <mat-error>Enter a valid email address</mat-error>
+              }
+            </mat-form-field>
+
+            <mat-form-field appearance="outline" class="full-width">
+              <mat-label>Phone (Optional)</mat-label>
+              <i class="bi bi-telephone" matPrefix></i>
+              <input matInput formControlName="phone" placeholder="+91 98765 43210" />
+            </mat-form-field>
+          </div>
+
+          <mat-form-field appearance="outline" class="full-width">
+            <mat-label>Password</mat-label>
+            <i class="bi bi-lock" matPrefix></i>
+            <input matInput [type]="hidePassword ? 'password' : 'text'" formControlName="password" placeholder="Minimum 8 characters" />
+            <button
+              mat-icon-button
+              matSuffix
+              type="button"
+              [attr.aria-label]="hidePassword ? 'Show password' : 'Hide password'"
+              (click)="hidePassword = !hidePassword"
+            >
+              <i [class]="hidePassword ? 'bi bi-eye' : 'bi bi-eye-slash'"></i>
+            </button>
+            <mat-hint>At least 8 characters</mat-hint>
+            @if (form.get('password')?.hasError('required')) {
+              <mat-error>Password is required</mat-error>
+            }
+            @if (form.get('password')?.hasError('minlength')) {
+              <mat-error>Minimum 8 characters</mat-error>
+            }
+          </mat-form-field>
+
+          <div class="logo-dropzone">
+            <div class="logo-dropzone-info">
+              @if (form.value.logo) {
+                <img [src]="resolveMedia(form.value.logo)" alt="Organization logo preview" class="logo-preview-thumb" />
+              } @else {
+                <div class="logo-placeholder-icon"><i class="bi bi-image"></i></div>
+              }
+              <div style="min-width: 0;">
+                <div class="logo-dropzone-title">Organization Logo (Optional)</div>
+                <div class="logo-dropzone-sub">{{ form.value.logo || 'PNG, JPG, or SVG badge for your event pages' }}</div>
+              </div>
+            </div>
+            <label>
+              <input type="file" accept="image/*" hidden (change)="onLogoSelected($event)" />
+              <span class="logo-upload-btn">
+                <i class="bi bi-cloud-arrow-up"></i> {{ uploadingLogo ? 'Uploading...' : (form.value.logo ? 'Change' : 'Upload Logo') }}
+              </span>
+            </label>
+          </div>
+
+          <mat-form-field appearance="outline" class="full-width">
+            <mat-label>Short Description (Optional)</mat-label>
+            <i class="bi bi-card-text" matPrefix></i>
+            <textarea matInput formControlName="description" rows="1" placeholder="Describe the events your organization hosts"></textarea>
+          </mat-form-field>
+
+          <button mat-flat-button color="primary" type="submit" class="auth-submit" [disabled]="loading || uploadingLogo">
+            {{ loading ? 'Creating Workspace...' : 'Create Organization' }}
+          </button>
+        </form>
+
+        <div class="auth-divider-footer">
+          <span>Already registered?</span>
+          <a routerLink="/auth/login" class="auth-link">Sign in instead</a>
+        </div>
+      </div>
+    </div>
+  </section>
+</div>

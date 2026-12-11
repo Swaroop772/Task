@@ -1,0 +1,157 @@
+<div class="page-header">
+  <div class="page-header-text">
+    <h1>Registration Forms</h1>
+    <p>Design custom attendee intake forms with typed fields, options, and validation.</p>
+  </div>
+  <button mat-flat-button color="primary" type="button" (click)="addForm()">
+    <i class="bi bi-plus-lg"></i> Configure Form
+  </button>
+</div>
+
+@if (loading()) {
+  <div class="loading">
+    <mat-spinner diameter="40"></mat-spinner>
+    <p>Loading registration forms...</p>
+  </div>
+} @else if (forms.length === 0) {
+  <div class="empty-state">
+    <div class="empty-icon"><i class="bi bi-ui-checks"></i></div>
+    <h3>No data</h3>
+    <p>No registration forms available yet. Create a custom form to collect attendee details.</p>
+    <button mat-flat-button color="primary" type="button" (click)="addForm()">
+      <i class="bi bi-plus-lg"></i> Create Form
+    </button>
+  </div>
+} @else {
+  <div class="table-container">
+    <div class="table-title">
+      <span>Registration Forms ({{ forms.length }})</span>
+    </div>
+    <div class="table-scroll">
+      <table class="data-table">
+        <thead>
+          <tr>
+            <th>Event</th>
+            <th>Fields</th>
+            <th>Actions</th>
+          </tr>
+        </thead>
+        <tbody>
+          @for (form of forms; track form.id) {
+            <tr>
+              <td><strong>{{ form.event?.name || form.eventId }}</strong></td>
+              <td><span class="badge badge-info">{{ form.fields.length }} fields</span></td>
+              <td>
+                <div class="actions">
+                  <button mat-icon-button type="button" aria-label="Edit form" (click)="editForm(form)">
+                    <i class="bi bi-pencil"></i>
+                  </button>
+                  <button mat-icon-button type="button" class="danger-btn" aria-label="Delete form" (click)="deleteForm(form.eventId)">
+                    <i class="bi bi-trash"></i>
+                  </button>
+                </div>
+              </td>
+            </tr>
+          }
+        </tbody>
+      </table>
+    </div>
+  </div>
+}
+
+@if (showDialog) {
+  <div class="modal-backdrop" (click)="showDialog = false">
+    <div class="modal-card modal-lg" (click)="$event.stopPropagation()">
+      <div class="modal-header">
+        <h2>{{ editing ? 'Edit Registration Form' : 'Create Registration Form' }}</h2>
+        <button mat-icon-button type="button" aria-label="Close" (click)="showDialog = false">
+          <i class="bi bi-x-lg"></i>
+        </button>
+      </div>
+      <div class="modal-body">
+        <form (ngSubmit)="onSubmit()">
+          @if (!editing) {
+            <mat-form-field appearance="outline" class="form-field full" style="margin-bottom: 0.75rem;">
+              <mat-label>Event</mat-label>
+              <mat-select [(ngModel)]="formData.eventId" name="eventId" required>
+                @for (ev of events; track ev.id) {
+                  <mat-option [value]="ev.id">{{ ev.name }}</mat-option>
+                }
+              </mat-select>
+            </mat-form-field>
+          }
+
+          <div style="margin-bottom: 1rem;">
+            <div style="font-size: 0.8rem; font-weight: 600; color: var(--color-muted); margin-bottom: 0.5rem;">
+              Quick Add Preset Field
+            </div>
+            <div style="display: flex; flex-wrap: wrap; gap: 0.375rem;">
+              @for (p of presets; track p.label) {
+                <button mat-stroked-button type="button" (click)="addField(p)">
+                  <i class="bi bi-plus"></i> {{ p.label }}
+                </button>
+              }
+            </div>
+          </div>
+
+          <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 0.75rem;">
+            <h3 style="margin: 0; font-size: 0.95rem; font-weight: 700;">Form Fields ({{ formData.fields.length }})</h3>
+            <button mat-stroked-button type="button" (click)="addField()">
+              <i class="bi bi-plus-lg"></i> Custom Field
+            </button>
+          </div>
+
+          @for (field of formData.fields; track $index; let i = $index) {
+            <div class="field-row" style="flex-direction: column; align-items: stretch;">
+              <div style="display: flex; gap: 0.5rem; align-items: center;">
+                <div class="field-config" style="flex: 1;">
+                  <mat-form-field appearance="outline">
+                    <mat-label>Type</mat-label>
+                    <mat-select [(ngModel)]="field.type" name="type-{{i}}">
+                      @for (ft of fieldTypes; track ft.value) {
+                        <mat-option [value]="ft.value">{{ ft.label }}</mat-option>
+                      }
+                    </mat-select>
+                  </mat-form-field>
+
+                  <mat-form-field appearance="outline">
+                    <mat-label>Label</mat-label>
+                    <input matInput type="text" [(ngModel)]="field.label" name="label-{{i}}" placeholder="e.g. College Name" />
+                  </mat-form-field>
+
+                  <mat-slide-toggle [(ngModel)]="field.required" name="required-{{i}}">Required</mat-slide-toggle>
+                </div>
+
+                <div class="actions">
+                  <button mat-icon-button type="button" aria-label="Move up" [disabled]="i === 0" (click)="moveField(i, -1)">
+                    <i class="bi bi-arrow-up"></i>
+                  </button>
+                  <button mat-icon-button type="button" aria-label="Move down" [disabled]="i === formData.fields.length - 1" (click)="moveField(i, 1)">
+                    <i class="bi bi-arrow-down"></i>
+                  </button>
+                  <button mat-icon-button type="button" class="danger-btn" aria-label="Remove field" (click)="removeField(i)">
+                    <i class="bi bi-trash"></i>
+                  </button>
+                </div>
+              </div>
+
+              @if (hasOptions(field.type)) {
+                <mat-form-field appearance="outline" class="form-field full" style="margin-top: 0.5rem;">
+                  <mat-label>Options (comma-separated)</mat-label>
+                  <input matInput type="text" [(ngModel)]="field.optionsText" name="options-{{i}}" placeholder="Option A, Option B, Option C" />
+                </mat-form-field>
+              }
+            </div>
+          }
+
+          <div class="form-actions">
+            <button mat-button type="button" (click)="showDialog = false">Cancel</button>
+            <button mat-flat-button color="primary" type="submit">
+              {{ editing ? 'Update Form' : 'Create Form' }}
+            </button>
+          </div>
+        </form>
+      </div>
+    </div>
+  </div>
+}

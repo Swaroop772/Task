@@ -1,0 +1,227 @@
+<div class="page-header">
+  <div class="page-header-text">
+    <div style="display: flex; align-items: center; gap: 0.5rem;">
+      <button mat-icon-button type="button" aria-label="Back to Events" (click)="navigate('/events')">
+        <i class="bi bi-arrow-left"></i>
+      </button>
+      <h1>{{ event?.name || 'Event Management' }}</h1>
+    </div>
+    <p>Per-event ticket capacity, participant directory, and publishing controls.</p>
+  </div>
+  @if (event) {
+    <div class="header-controls">
+      <button mat-stroked-button type="button" (click)="copyPublicLink()">
+        <i class="bi bi-clipboard"></i> Copy Link
+      </button>
+      <a mat-stroked-button [href]="'/event/' + event.slug" target="_blank">
+        <i class="bi bi-box-arrow-up-right"></i> Public Page
+      </a>
+      @if (event.status !== 'PUBLISHED') {
+        <button mat-flat-button color="primary" type="button" (click)="updateStatus('PUBLISHED')">
+          Publish
+        </button>
+      } @else {
+        <button mat-stroked-button type="button" (click)="updateStatus('COMPLETED')">
+          Close Registrations
+        </button>
+        <button mat-button type="button" (click)="updateStatus('UNPUBLISHED')">
+          Unpublish
+        </button>
+      }
+    </div>
+  }
+</div>
+
+@if (loading()) {
+  <div class="loading">
+    <mat-spinner diameter="40"></mat-spinner>
+    <p>Loading event management dashboard...</p>
+  </div>
+} @else if (!event) {
+  <div class="empty-state">
+    <div class="empty-icon"><i class="bi bi-calendar-x"></i></div>
+    <h3>No data</h3>
+    <p>Event not found.</p>
+    <button mat-flat-button color="primary" type="button" (click)="navigate('/events')">Back to Events</button>
+  </div>
+} @else {
+  <div class="stats-grid">
+    <div class="stat-card">
+      <div class="stat-top">
+        <span class="stat-label">Total Registrations</span>
+        <div class="stat-icon" style="background: var(--color-primary-soft); color: var(--color-primary);"><i class="bi bi-people"></i></div>
+      </div>
+      <div class="stat-value">{{ totalRegistrations }}</div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-top">
+        <span class="stat-label">Seats Remaining</span>
+        <div class="stat-icon" style="background: var(--color-success-soft); color: var(--color-success);"><i class="bi bi-ticket-perforated"></i></div>
+      </div>
+      <div class="stat-value">{{ totalRemaining }}</div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-top">
+        <span class="stat-label">Total Capacity</span>
+        <div class="stat-icon" style="background: var(--color-surface-container); color: var(--color-secondary);"><i class="bi bi-layers"></i></div>
+      </div>
+      <div class="stat-value">{{ totalCapacity }}</div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-top">
+        <span class="stat-label">Event Status</span>
+        <div class="stat-icon" style="background: var(--color-accent-soft); color: var(--color-accent);"><i class="bi bi-broadcast"></i></div>
+      </div>
+      <div class="stat-value" style="font-size: 1.35rem;">{{ event.status }}</div>
+    </div>
+  </div>
+
+  <div class="shortcut-bar">
+    <button mat-stroked-button type="button" (click)="navigate('/landing-pages')">
+      <i class="bi bi-palette"></i> Edit Landing Page
+    </button>
+    <button mat-stroked-button type="button" (click)="navigate('/registration-forms')">
+      <i class="bi bi-ui-checks"></i> Edit Registration Form
+    </button>
+    <button mat-stroked-button type="button" (click)="navigate('/tickets')">
+      <i class="bi bi-ticket-perforated"></i> Edit Ticket Categories
+    </button>
+    @if (event.status !== 'CANCELLED') {
+      <button mat-button type="button" class="danger-btn" (click)="updateStatus('CANCELLED')">
+        Cancel Event
+      </button>
+    }
+  </div>
+
+  @if (ticketStats.length > 0) {
+    <section style="margin-bottom: 1.5rem;">
+      <h2 style="font-size: 1.05rem; margin: 0 0 0.75rem;">Registrations by Ticket Category</h2>
+      <div class="ticket-breakdown-grid">
+        @for (t of ticketStats; track t.id) {
+          <div class="ticket-stat-card">
+            <div style="display: flex; justify-content: space-between; align-items: center;">
+              <strong>{{ t.name }}</strong>
+              <span class="badge" [ngClass]="t.remainingSeats > 0 ? 'badge-success' : 'badge-danger'">
+                {{ t.remainingSeats }} left
+              </span>
+            </div>
+            <div class="panel-meta tabular-nums" style="margin-top: 0.4rem;">
+              {{ t.registeredCount }} registered / {{ t.quantity }} capacity
+            </div>
+            <div style="width: 100%; height: 6px; border-radius: 9999px; background: var(--color-surface-container); overflow: hidden; margin-top: 0.5rem;">
+              <div
+                style="height: 100%; border-radius: 9999px;"
+                [style.width.%]="t.quantity > 0 ? (t.registeredCount / t.quantity) * 100 : 0"
+                [style.background]="t.remainingSeats > 0 ? 'var(--color-primary)' : 'var(--color-accent)'"
+              ></div>
+            </div>
+          </div>
+        }
+      </div>
+    </section>
+  }
+
+  <div class="table-container">
+    <div class="table-title" style="flex-wrap: wrap; gap: 0.75rem;">
+      <span>Participants ({{ filteredRegistrations.length }})</span>
+      <div class="filter-bar">
+        <mat-form-field appearance="outline" class="filter-input">
+          <mat-label>Search name, email, phone</mat-label>
+          <input matInput [(ngModel)]="searchQuery" placeholder="Search..." />
+        </mat-form-field>
+
+        <mat-form-field appearance="outline" class="filter-input">
+          <mat-label>Ticket Category</mat-label>
+          <mat-select [(ngModel)]="selectedTicketId">
+            <mat-option value="">All Categories</mat-option>
+            @for (t of ticketStats; track t.id) {
+              <mat-option [value]="t.id">{{ t.name }}</mat-option>
+            }
+          </mat-select>
+        </mat-form-field>
+
+        <mat-form-field appearance="outline" class="filter-input">
+          <mat-label>Date</mat-label>
+          <input matInput type="date" [(ngModel)]="selectedDate" />
+        </mat-form-field>
+
+        <button mat-flat-button color="primary" type="button" (click)="exportCsv()">
+          <i class="bi bi-download"></i> Export CSV
+        </button>
+      </div>
+    </div>
+
+    @if (filteredRegistrations.length === 0) {
+      <div class="empty-state" style="border: none;">
+        <div class="empty-icon"><i class="bi bi-people"></i></div>
+        <h3>No data</h3>
+        <p>No participants match the current filters.</p>
+      </div>
+    } @else {
+      <div class="table-scroll">
+        <table class="data-table">
+          <thead>
+            <tr>
+              <th>Registration ID</th>
+              <th>Participant</th>
+              <th>Ticket Category</th>
+              <th>Status</th>
+              <th>Registered At</th>
+              <th>Actions</th>
+            </tr>
+          </thead>
+          <tbody>
+            @for (reg of filteredRegistrations; track reg.id) {
+              <tr>
+                <td class="mono">{{ reg.registrationId }}</td>
+                <td><strong>{{ formatAttendee(reg.formData) }}</strong></td>
+                <td>{{ reg.ticketCategory?.name || '-' }}</td>
+                <td>
+                  <span class="status-badge" [class]="'status-' + (reg.status?.toLowerCase() || 'confirmed')">
+                    {{ reg.status }}
+                  </span>
+                </td>
+                <td>{{ reg.createdAt | date:'medium' }}</td>
+                <td>
+                  <div class="actions">
+                    <button mat-stroked-button type="button" (click)="inspectedReg = reg">Details</button>
+                    @if (reg.status !== 'CANCELLED') {
+                      <button mat-button type="button" class="danger-btn" (click)="cancelRegistration(reg.registrationId)">
+                        Cancel
+                      </button>
+                    }
+                  </div>
+                </td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+    }
+  </div>
+}
+
+@if (inspectedReg) {
+  <div class="modal-backdrop" (click)="inspectedReg = null">
+    <div class="modal-card" (click)="$event.stopPropagation()">
+      <div class="modal-header">
+        <h2>Participant Details ({{ inspectedReg.registrationId }})</h2>
+        <button mat-icon-button type="button" aria-label="Close" (click)="inspectedReg = null">
+          <i class="bi bi-x-lg"></i>
+        </button>
+      </div>
+      <div class="modal-body">
+        <div class="detail-row"><span>Status:</span> <strong>{{ inspectedReg.status }}</strong></div>
+        <div class="detail-row"><span>Ticket:</span> <strong>{{ inspectedReg.ticketCategory?.name }}</strong></div>
+        <div class="detail-row"><span>Date:</span> <strong>{{ inspectedReg.createdAt | date:'medium' }}</strong></div>
+        <hr style="border: none; border-top: 1px solid var(--color-border); margin: 1rem 0;" />
+        @for (entry of getObjectEntries(inspectedReg.formData); track entry[0]) {
+          <div class="detail-row">
+            <span style="text-transform: capitalize;">{{ entry[0] }}:</span>
+            <strong>{{ entry[1] }}</strong>
+          </div>
+        }
+      </div>
+    </div>
+  </div>
+}

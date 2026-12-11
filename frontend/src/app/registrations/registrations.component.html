@@ -1,0 +1,120 @@
+<div class="page-header">
+  <div class="page-header-text">
+    <h1>Registrations</h1>
+    <p>Monitor attendee sign-ups, ticket tiers, and cancellations.</p>
+  </div>
+  <button mat-flat-button color="primary" type="button" (click)="openNewRegistration()">
+    <i class="bi bi-plus-lg"></i> New Registration
+  </button>
+</div>
+
+@if (loading()) {
+  <div class="loading">
+    <mat-spinner diameter="40"></mat-spinner>
+    <p>Loading registrations...</p>
+  </div>
+} @else if (registrations.length === 0) {
+  <div class="empty-state">
+    <div class="empty-icon"><i class="bi bi-people"></i></div>
+    <h3>No data</h3>
+    <p>No registrations available yet. Registrations will appear here once attendees sign up.</p>
+    <button mat-flat-button color="primary" type="button" (click)="openNewRegistration()">
+      <i class="bi bi-plus-lg"></i> New Registration
+    </button>
+  </div>
+} @else {
+  <div class="table-container">
+    <div class="table-title">
+      <span>Registrations List ({{ registrations.length }})</span>
+    </div>
+    <div class="table-scroll">
+      <table class="data-table">
+        <thead>
+          <tr>
+            <th>Event</th>
+            <th>Registration ID</th>
+            <th>Attendee</th>
+            <th>Ticket Category</th>
+            <th>Status</th>
+            <th>Date</th>
+            <th>Actions</th>
+          </tr>
+        </thead>
+        <tbody>
+          @for (reg of registrations; track reg.id) {
+            <tr>
+              <td>{{ reg.event?.name || '-' }}</td>
+              <td class="mono">{{ reg.registrationId || '-' }}</td>
+              <td><strong>{{ formatFormData(reg.formData) }}</strong></td>
+              <td>{{ reg.ticketCategory?.name || '-' }}</td>
+              <td>
+                <span class="status-badge" [class]="'status-' + (reg.status?.toLowerCase() || 'confirmed')">
+                  {{ reg.status }}
+                </span>
+              </td>
+              <td>{{ reg.createdAt ? (reg.createdAt | date:'medium') : '-' }}</td>
+              <td>
+                @if (reg.status !== 'CANCELLED') {
+                  <button mat-button type="button" class="danger-btn" (click)="cancelRegistration(reg.registrationId!)">
+                    <i class="bi bi-x-circle"></i> Cancel
+                  </button>
+                }
+              </td>
+            </tr>
+          }
+        </tbody>
+      </table>
+    </div>
+  </div>
+}
+
+@if (showDialog) {
+  <div class="modal-backdrop" (click)="showDialog = false">
+    <div class="modal-card" (click)="$event.stopPropagation()">
+      <div class="modal-header">
+        <h2>New Registration</h2>
+        <button mat-icon-button type="button" aria-label="Close" (click)="showDialog = false">
+          <i class="bi bi-x-lg"></i>
+        </button>
+      </div>
+      <div class="modal-body">
+        <form (ngSubmit)="submitRegistration()">
+          <div class="form-grid">
+            <mat-form-field appearance="outline" class="form-field full">
+              <mat-label>Event</mat-label>
+              <mat-select [(ngModel)]="form.eventId" name="eventId" (selectionChange)="onEventChange()">
+                @for (ev of events; track ev.id) {
+                  <mat-option [value]="ev.id">{{ ev.name }}</mat-option>
+                }
+              </mat-select>
+            </mat-form-field>
+
+            <mat-form-field appearance="outline" class="form-field full">
+              <mat-label>Ticket Category</mat-label>
+              <mat-select [(ngModel)]="form.ticketCategoryId" name="ticketCategoryId">
+                @for (cat of ticketCategories; track cat.id) {
+                  <mat-option [value]="cat.id">{{ cat.name }}</mat-option>
+                }
+              </mat-select>
+            </mat-form-field>
+
+            <mat-form-field appearance="outline" class="form-field full">
+              <mat-label>Attendee Name</mat-label>
+              <input matInput type="text" [(ngModel)]="form.attendeeName" name="attendeeName" required placeholder="Jane Doe" />
+            </mat-form-field>
+
+            <mat-form-field appearance="outline" class="form-field full">
+              <mat-label>Attendee Email</mat-label>
+              <input matInput type="email" [(ngModel)]="form.attendeeEmail" name="attendeeEmail" placeholder="jane@example.com" />
+            </mat-form-field>
+          </div>
+
+          <div class="form-actions">
+            <button mat-button type="button" (click)="showDialog = false">Cancel</button>
+            <button mat-flat-button color="primary" type="submit">Register</button>
+          </div>
+        </form>
+      </div>
+    </div>
+  </div>
+}
